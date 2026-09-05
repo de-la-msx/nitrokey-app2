@@ -112,6 +112,9 @@ class GeneratorRow(QWidget):
 
 CLIPBOARD_CLEAR_TIMEOUT_MS = 10_000
 
+HMAC_SECRET_BYTES = 20
+HMAC_SECRET_CHARS = 32
+
 
 def parse_base32(s: str) -> bytes:
     n = len(s) % 8
@@ -243,7 +246,6 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         assert isinstance(form, QFormLayout)
         pw_row = form.getWidgetPosition(self.ui.password)[0]  # type: ignore[index]
         form.insertRow(pw_row + 1, self._pw_gen_widget)
-        self._pin_label_column(form)
 
         self.action_comment_copy = self.ui.comment.addAction(icon_copy, loc)
         self.action_comment_copy.triggered.connect(lambda: self.act_copy_line_edit(self.ui.comment))
@@ -258,7 +260,15 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         self.action_otp_edit.triggered.connect(self.act_enable_otp_edit)
 
         self.action_hmac_gen = self.ui.otp.addAction(icon_generate, loc)
-        self.action_hmac_gen.triggered.connect(self.generate_hmac)
+        self.action_hmac_gen.triggered.connect(self.act_toggle_hmac_gen)
+        self.action_hmac_gen.setToolTip("Generate random HMAC secret")
+
+        self._hmac_gen_widget = self._create_hmac_gen_widget()
+        self._hmac_gen_widget.hide()
+        otp_row = form.getWidgetPosition(self.ui.otp)[0]  # type: ignore[index]
+        form.insertRow(otp_row + 1, self._hmac_gen_widget)
+
+        self._pin_label_column(form)
 
         self._wheel_guarded: list[QWidget] = [self.ui.select_algorithm, self._pw_gen_length]
         for guarded in self._wheel_guarded:
@@ -524,6 +534,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
             action.setVisible(True)
         self.action_password_generate.setVisible(False)
         self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
         self.hide_uri()
 
         self.ui.credential_empty.hide()
@@ -631,6 +642,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         self.action_password_generate.setVisible(True)
         self.action_password_generate.setEnabled(True)
         self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
 
         self.ui.name.show()
         self.ui.name_label.hide()
@@ -752,6 +764,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         self.action_password_generate.setVisible(True)
         self.action_password_generate.setEnabled(True)
         self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
 
         self.ui.name.show()
         self.ui.name_label.hide()
@@ -875,10 +888,11 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
                 if algo == "HMAC":
                     self.show_hmac_view()
-                    if len(check_secret) != 32:
+                    if len(check_secret) != HMAC_SECRET_CHARS:
                         can_save = False
-                        self.common_ui.info.info.emit("The HMAC-Secret is not 32 chars long")
-                        tool_Tip = tool_Tip + "\n- The HMAC-Secret is not 32 chars long"
+                        msg = f"The HMAC-Secret is not {HMAC_SECRET_CHARS} chars long"
+                        self.common_ui.info.info.emit(msg)
+                        tool_Tip = tool_Tip + f"\n- {msg}"
                 else:
                     self.hide_hmac_view()
 
@@ -1056,6 +1070,31 @@ class SecretsTab(QtUtilsMixIn, QWidget):
             self.ui.password,
         )
 
+    def act_toggle_hmac_gen(self) -> None:
+        self._hmac_gen_widget.show()
+        self.generate_hmac()
+
+    def _create_hmac_gen_widget(self) -> QWidget:
+        """The password-generator options row, restated for an HMAC secret.
+
+        Nothing in it can be changed: the slot takes a fixed HMAC_SECRET_BYTES
+        byte key, and every one of those bytes is drawn at random, so the row
+        only states the length the secret comes out at.
+        """
+        length_group = QWidget()
+        length_group.setObjectName("hmac_gen_length_group")
+        length_group.setStyleSheet("QWidget#hmac_gen_length_group { background: transparent; }")
+        length_group.setToolTip(
+            f"A challenge-response secret is a fixed {HMAC_SECRET_BYTES} bytes, which is "
+            f"exactly {HMAC_SECRET_CHARS} Base32 characters."
+        )
+        length_layout = QHBoxLayout(length_group)
+        length_layout.setContentsMargins(0, 0, 0, 0)
+        length_layout.addWidget(QLabel("Length:"))
+        length_layout.addWidget(QLabel(str(HMAC_SECRET_CHARS)))
+
+        return GeneratorRow([length_group], self.ui.otp, bunch_width=0)
+
     def set_password_show(self, show: bool = True) -> None:
         icon_show = self.get_qicon("visibility.svg")
         icon_hide = self.get_qicon("visibility_off.svg")
@@ -1087,6 +1126,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         else:
             self.action_hmac_gen.setVisible(False)
             self.action_otp_copy.setVisible(False)
+            self._hmac_gen_widget.hide()
 
         self.ui.name.hide()
         self.ui.name_label.show()
@@ -1109,6 +1149,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
             self.ui.otp.clear()
 
         self.action_hmac_gen.setVisible(False)
+        self._hmac_gen_widget.hide()
 
         self.ui.username_label.show()
         self.ui.username.show()
@@ -1241,7 +1282,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
     @Slot()
     def generate_hmac(self) -> None:
-        secret = b32encode(token_bytes(20))
+        secret = b32encode(token_bytes(HMAC_SECRET_BYTES))
         self.ui.otp.setText(secret.decode())
 
     def _open_export_import(self, action: ExportImportAction, title: str) -> None:
