@@ -254,7 +254,9 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
             QtWidgets.QMessageBox.StandardButton.Close,
             self,
         )
-        restart_button = dialog.addButton("Restart App", QtWidgets.QMessageBox.ButtonRole.AcceptRole)
+        restart_button = dialog.addButton(
+            "Restart App", QtWidgets.QMessageBox.ButtonRole.AcceptRole
+        )
         dialog.setDefaultButton(restart_button)
         dialog.setEscapeButton(QtWidgets.QMessageBox.StandardButton.Close)
         dialog.exec()
@@ -274,9 +276,7 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
         view = RestartView()
         if self.selected_device is not None:
             tab = self.tabs.currentIndex()
-            section = (
-                self.settings_tab.restart_section() if tab == SETTINGS_TAB_INDEX else None
-            )
+            section = self.settings_tab.restart_section() if tab == SETTINGS_TAB_INDEX else None
             view = RestartView(device_key(self.selected_device), tab, section)
 
         self._pending_restart = view

@@ -51,8 +51,7 @@ def algorithm_tooltips() -> dict[str, str]:
         "TOTP": tr("Code that changes every 30 seconds, the usual website 2FA"),
         "HOTP": tr("Code that changes on each use, only if the service asks for HOTP"),
         "HMAC": tr(
-            "Challenge-response for tools like KeePassXC, needs a 32-character Base32 "
-            "secret"
+            "Challenge-response for tools like KeePassXC, needs a 32-character Base32 secret"
         ),
         "REVERSE_HOTP": tr("The Nitrokey verifies the code instead of generating it"),
     }
@@ -999,12 +998,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
     def update_password_action_sizes(self) -> None:
         """Reserve the same width for both columns, including translated labels."""
-        buttons = (
-            self.ui.btn_refresh,
-            self.ui.btn_add,
-            self.ui.btn_backup,
-            self.ui.btn_restore,
-        )
+        buttons = (self.ui.btn_refresh, self.ui.btn_add, self.ui.btn_backup, self.ui.btn_restore)
         for button in buttons:
             button.ensurePolished()
         width = max(button.sizeHint().width() for button in buttons)

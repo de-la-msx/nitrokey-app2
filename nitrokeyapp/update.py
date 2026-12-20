@@ -94,7 +94,7 @@ class UpdateGUI(UpdateUi):
     def confirm_download(self, current: Version | None, new: Version) -> None:
         res = self.run_confirm_dialog(
             tr("{model} Firmware Update").format(model=self.model),
-            tr("Do you want to download the firmware version {new}?").format(new=new)
+            tr("Do you want to download the firmware version {new}?").format(new=new),
         )
         if not res:
             logger.info("Cancel clicked (confirm download)")

@@ -35,20 +35,16 @@ def sanitize_label(label: str) -> str:
 
 def validate_label(label: str) -> str | None:
     if any(_is_forbidden(char) for char in label):
-        return (
-            tr(
-                "The label must not contain line breaks, control characters or text "
-                "direction overrides."
-            )
+        return tr(
+            "The label must not contain line breaks, control characters or text "
+            "direction overrides."
         )
     size = len(label.encode())
     if size > LABEL_MAX_BYTES:
-        return (
-            tr(
-                "The label is too long ({size} of {LABEL_MAX_BYTES} bytes). Characters "
-                "such as ä or emoji take up more than one byte."
-            ).format(size=size, LABEL_MAX_BYTES=LABEL_MAX_BYTES)
-        )
+        return tr(
+            "The label is too long ({size} of {LABEL_MAX_BYTES} bytes). Characters "
+            "such as ä or emoji take up more than one byte."
+        ).format(size=size, LABEL_MAX_BYTES=LABEL_MAX_BYTES)
     return None
 
 

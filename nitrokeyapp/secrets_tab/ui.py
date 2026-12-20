@@ -28,12 +28,10 @@ class PinUi(QObject):
             title = tr("Enter Passwords PIN — {attempts} attempt(s) remaining").format(
                 attempts=attempts
             )
-            message = (
-                tr(
-                    "Enter the Passwords PIN.\n\nWARNING: Only {attempts} attempt(s) remaining "
-                    "before the device locks permanently."
-                ).format(attempts=attempts)
-            )
+            message = tr(
+                "Enter the Passwords PIN.\n\nWARNING: Only {attempts} attempt(s) remaining "
+                "before the device locks permanently."
+            ).format(attempts=attempts)
         else:
             title = tr("Enter Passwords PIN")
             message = tr("Enter the Passwords PIN ({attempts} attempts remaining):").format(
