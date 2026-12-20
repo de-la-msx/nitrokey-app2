@@ -123,12 +123,6 @@
         </message>
         <message>
             <source>
-- The HMAC-Secret is not 32 chars long</source>
-            <translation>
-- Il segreto HMAC non è lungo 32 caratteri</translation>
-        </message>
-        <message>
-            <source>
 - Username is too long</source>
             <translation>
 - Il nome utente è troppo lungo</translation>
@@ -172,6 +166,10 @@
         <message>
             <source>&lt;insert old PIN&gt;</source>
             <translation>&lt;inserire il PIN precedente&gt;</translation>
+        </message>
+        <message>
+            <source>A challenge-response secret is a fixed {byte_count} bytes, which is exactly {char_count} Base32 characters.</source>
+            <translation>Il segreto per il meccanismo challenge-response ha una lunghezza fissa di {byte_count} byte, pari esattamente a {char_count} caratteri in Base32.</translation>
         </message>
         <message>
             <source>A credential named '{name}' already exists.</source>
@@ -468,6 +466,10 @@ ATTENZIONE: rimangono solo {attempts} tentativo/i prima del blocco permanente de
         <message>
             <source>Finalization</source>
             <translation>Completamento</translation>
+        </message>
+        <message>
+            <source>Generate random HMAC secret</source>
+            <translation>Genera un segreto HMAC casuale</translation>
         </message>
         <message>
             <source>Generate random password</source>
@@ -808,8 +810,8 @@ Eseguire ora l’aggiornamento del firmware?</translation>
             <translation>Lingua di sistema</translation>
         </message>
         <message>
-            <source>The HMAC-Secret is not 32 chars long</source>
-            <translation>Il segreto HMAC non è lungo 32 caratteri</translation>
+            <source>The HMAC-Secret is not {length} chars long</source>
+            <translation>Il segreto HMAC deve contenere esattamente {length} caratteri</translation>
         </message>
         <message>
             <source>The Nitrokey verifies the code instead of generating it</source>

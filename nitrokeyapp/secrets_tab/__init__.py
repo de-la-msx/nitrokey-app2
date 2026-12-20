@@ -57,34 +57,50 @@ def algorithm_tooltips() -> dict[str, str]:
     }
 
 
-class PasswordGenRow(QWidget):
-    """Password-generator filters that adapt to the available width.
+class GeneratorRow(QWidget):
+    """Generator options that adapt to the available width.
 
-    In the narrow (default) view the filters spread out evenly to fill the whole
+    In the narrow (default) view the options spread out evenly to fill the whole
     row. In the wide (full-screen) view they group together on the left, aligned
-    under the password field, with the free space collected on the right.
+    under the field they belong to, with the free space collected on the right.
+
+    A row whose options are narrow enough to sit under the field at any width
+    has no use for the spread and can ask for the grouped layout throughout by
+    passing bunch_width=0.
     """
 
     _BUNCH_WIDTH = 700
+    _BUNCH_GAP = 28
 
-    def __init__(self, items: list[QWidget], indent_source: QWidget) -> None:
+    def __init__(
+        self, items: list[QWidget], indent_source: QWidget, bunch_width: int | None = None
+    ) -> None:
         super().__init__()
         self._items = items
         self._indent_source = indent_source
+        self._bunch_width = self._BUNCH_WIDTH if bunch_width is None else bunch_width
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._bunched: bool | None = None
-        self._relayout(bunched=False)
+        self._indent = 0
+        self._relayout(self.width() >= self._bunch_width)
+
+    def _indent_for(self, bunched: bool) -> int:
+        if not bunched:
+            return 0
+        return max(self._indent_source.x() - self.x(), 0)
 
     def _relayout(self, bunched: bool) -> None:
         self._bunched = bunched
+        self._indent = self._indent_for(bunched)
         while self._layout.count():
             self._layout.takeAt(0)
         if bunched:
-            indent = max(self._indent_source.x() - self.x(), 0)
-            if indent:
-                self._layout.addSpacing(indent)
-            for item in self._items:
+            if self._indent:
+                self._layout.addSpacing(self._indent)
+            for index, item in enumerate(self._items):
+                if index:
+                    self._layout.addSpacing(self._BUNCH_GAP)
                 self._layout.addWidget(item)
             self._layout.addStretch()
         else:
@@ -95,12 +111,15 @@ class PasswordGenRow(QWidget):
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
-        bunched = self.width() >= self._BUNCH_WIDTH
-        if bunched != self._bunched:
+        bunched = self.width() >= self._bunch_width
+        if bunched != self._bunched or self._indent_for(bunched) != self._indent:
             self._relayout(bunched)
 
 
 CLIPBOARD_CLEAR_TIMEOUT_MS = 10_000
+
+HMAC_SECRET_BYTES = 20
+HMAC_SECRET_CHARS = 32
 
 
 def parse_base32(s: str) -> bytes:
@@ -234,7 +253,6 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         assert isinstance(form, QFormLayout)
         pw_row = form.getWidgetPosition(self.ui.password)[0]  # type: ignore[index]
         form.insertRow(pw_row + 1, self._pw_gen_widget)
-        self._pin_label_column(form)
 
         self.action_comment_copy = self.ui.comment.addAction(icon_copy, loc)
         self.action_comment_copy.triggered.connect(lambda: self.act_copy_line_edit(self.ui.comment))
@@ -249,12 +267,28 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         self.action_otp_edit.triggered.connect(self.act_enable_otp_edit)
 
         self.action_hmac_gen = self.ui.otp.addAction(icon_generate, loc)
-        self.action_hmac_gen.triggered.connect(self.generate_hmac)
+        self.action_hmac_gen.triggered.connect(self.act_toggle_hmac_gen)
+        self.action_hmac_gen.setToolTip(tr("Generate random HMAC secret"))
+
+        self._hmac_gen_widget = self._create_hmac_gen_widget()
+        self._hmac_gen_widget.hide()
+        otp_row = form.getWidgetPosition(self.ui.otp)[0]  # type: ignore[index]
+        form.insertRow(otp_row + 1, self._hmac_gen_widget)
+
+        self._pin_label_column(form)
 
         self._wheel_guarded: list[QWidget] = [self.ui.select_algorithm, self._pw_gen_length]
         for guarded in self._wheel_guarded:
             guarded.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
             guarded.installEventFilter(self)
+
+        self._gen_rows: dict[QLineEdit, QWidget] = {
+            self.ui.password: self._pw_gen_widget,
+            self.ui.otp: self._hmac_gen_widget,
+        }
+        qapp = QApplication.instance()
+        if isinstance(qapp, QApplication):
+            qapp.focusChanged.connect(self.act_focus_changed)
 
         self.line_actions = [
             self.action_username_copy,
@@ -519,6 +553,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
             action.setVisible(True)
         self.action_password_generate.setVisible(False)
         self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
         self.hide_uri()
 
         self.ui.credential_empty.hide()
@@ -626,6 +661,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         self.action_password_generate.setVisible(True)
         self.action_password_generate.setEnabled(True)
         self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
 
         self.ui.name.show()
         self.ui.name_label.hide()
@@ -747,6 +783,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         self.action_password_generate.setVisible(True)
         self.action_password_generate.setEnabled(True)
         self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
 
         self.ui.name.show()
         self.ui.name_label.hide()
@@ -887,10 +924,13 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
                 if algo == "HMAC":
                     self.show_hmac_view()
-                    if len(check_secret) != 32:
+                    if len(check_secret) != HMAC_SECRET_CHARS:
                         can_save = False
-                        self.common_ui.info.info.emit(tr("The HMAC-Secret is not 32 chars long"))
-                        tool_Tip = tool_Tip + tr("\n- The HMAC-Secret is not 32 chars long")
+                        msg = tr("The HMAC-Secret is not {length} chars long").format(
+                            length=HMAC_SECRET_CHARS
+                        )
+                        self.common_ui.info.info.emit(msg)
+                        tool_Tip = tool_Tip + f"\n- {msg}"
                 else:
                     self.hide_hmac_view()
 
@@ -1012,6 +1052,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
     def act_toggle_password_gen(self) -> None:
         self._pw_gen_widget.show()
+        self.ui.password.setFocus()
         self.act_password_generate()
 
     def act_password_gen_setting_changed(self) -> None:
@@ -1034,6 +1075,22 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         password = "".join(choice(alphabet) for _ in range(self._pw_gen_length.value()))
         self.ui.password.setText(password)
         self.set_password_show(show=True)
+
+    @Slot(QWidget, QWidget)
+    def act_focus_changed(self, old: QWidget | None, new: QWidget | None) -> None:
+        """Fold an open generator row away once the user works somewhere else.
+
+        The row stays put while the focus is in its own field or on one of its
+        own options; the trailing icons of a QLineEdit take no focus, so the
+        generate button keeps working while the row is open.
+        """
+        if new is None:
+            return
+        for field, row in self._gen_rows.items():
+            if row.isHidden():
+                continue
+            if new is not field and not row.isAncestorOf(new):
+                row.hide()
 
     @staticmethod
     def _pin_label_column(form: QFormLayout) -> None:
@@ -1075,10 +1132,38 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         length_layout.addWidget(QLabel(tr("Length:")))
         length_layout.addWidget(self._pw_gen_length)
 
-        return PasswordGenRow(
+        return GeneratorRow(
             [length_group, self._pw_gen_letters, self._pw_gen_digits, self._pw_gen_punctuation],
             self.ui.password,
         )
+
+    def act_toggle_hmac_gen(self) -> None:
+        self._hmac_gen_widget.show()
+        self.ui.otp.setFocus()
+        self.generate_hmac()
+
+    def _create_hmac_gen_widget(self) -> QWidget:
+        """The password-generator options row, restated for an HMAC secret.
+
+        Nothing in it can be changed: the slot takes a fixed HMAC_SECRET_BYTES
+        byte key, and every one of those bytes is drawn at random, so the row
+        only states the length the secret comes out at.
+        """
+        length_group = QWidget()
+        length_group.setObjectName("hmac_gen_length_group")
+        length_group.setStyleSheet("QWidget#hmac_gen_length_group { background: transparent; }")
+        length_group.setToolTip(
+            tr(
+                "A challenge-response secret is a fixed {byte_count} bytes, which is "
+                "exactly {char_count} Base32 characters."
+            ).format(byte_count=HMAC_SECRET_BYTES, char_count=HMAC_SECRET_CHARS)
+        )
+        length_layout = QHBoxLayout(length_group)
+        length_layout.setContentsMargins(0, 0, 0, 0)
+        length_layout.addWidget(QLabel(tr("Length:")))
+        length_layout.addWidget(QLabel(str(HMAC_SECRET_CHARS)))
+
+        return GeneratorRow([length_group], self.ui.otp, bunch_width=0)
 
     def set_password_show(self, show: bool = True) -> None:
         icon_show = self.get_qicon("visibility.svg")
@@ -1091,6 +1176,9 @@ class SecretsTab(QtUtilsMixIn, QWidget):
     def hide_credential(self) -> None:
         self.ui.credential_empty.show()
         self.ui.credential_show.hide()
+
+        self._pw_gen_widget.hide()
+        self._hmac_gen_widget.hide()
 
         self.ui.btn_abort.hide()
         self.ui.btn_delete.hide()
@@ -1111,6 +1199,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
         else:
             self.action_hmac_gen.setVisible(False)
             self.action_otp_copy.setVisible(False)
+            self._hmac_gen_widget.hide()
 
         self.ui.name.hide()
         self.ui.name_label.show()
@@ -1120,6 +1209,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
         self.ui.password_label.hide()
         self.ui.password.hide()
+        self._pw_gen_widget.hide()
 
         self.ui.comment_label.hide()
         self.ui.comment.hide()
@@ -1133,6 +1223,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
             self.ui.otp.clear()
 
         self.action_hmac_gen.setVisible(False)
+        self._hmac_gen_widget.hide()
 
         self.ui.username_label.show()
         self.ui.username.show()
@@ -1265,7 +1356,7 @@ class SecretsTab(QtUtilsMixIn, QWidget):
 
     @Slot()
     def generate_hmac(self) -> None:
-        secret = b32encode(token_bytes(20))
+        secret = b32encode(token_bytes(HMAC_SECRET_BYTES))
         self.ui.otp.setText(secret.decode())
 
     def _open_export_import(self, action: ExportImportAction, title: str) -> None:

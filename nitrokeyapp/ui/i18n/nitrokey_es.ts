@@ -123,12 +123,6 @@
         </message>
         <message>
             <source>
-- The HMAC-Secret is not 32 chars long</source>
-            <translation>
-- El secreto HMAC no tiene 32 caracteres</translation>
-        </message>
-        <message>
-            <source>
 - Username is too long</source>
             <translation>
 - El nombre de usuario es demasiado largo</translation>
@@ -172,6 +166,10 @@
         <message>
             <source>&lt;insert old PIN&gt;</source>
             <translation>&lt;introduzca el PIN anterior&gt;</translation>
+        </message>
+        <message>
+            <source>A challenge-response secret is a fixed {byte_count} bytes, which is exactly {char_count} Base32 characters.</source>
+            <translation>El secreto de desafío y respuesta siempre tiene {byte_count} bytes, lo que equivale exactamente a {char_count} caracteres en Base32.</translation>
         </message>
         <message>
             <source>A credential named '{name}' already exists.</source>
@@ -468,6 +466,10 @@ ADVERTENCIA: solo quedan {attempts} intento(s) antes del bloqueo permanente del 
         <message>
             <source>Finalization</source>
             <translation>Finalización</translation>
+        </message>
+        <message>
+            <source>Generate random HMAC secret</source>
+            <translation>Generar un secreto HMAC aleatorio</translation>
         </message>
         <message>
             <source>Generate random password</source>
@@ -808,8 +810,8 @@ Tras la solicitud de contacto, el {model} entrará en el modo de cargador de arr
             <translation>Idioma del sistema</translation>
         </message>
         <message>
-            <source>The HMAC-Secret is not 32 chars long</source>
-            <translation>El secreto HMAC no tiene 32 caracteres</translation>
+            <source>The HMAC-Secret is not {length} chars long</source>
+            <translation>El secreto HMAC debe tener exactamente {length} caracteres</translation>
         </message>
         <message>
             <source>The Nitrokey verifies the code instead of generating it</source>
