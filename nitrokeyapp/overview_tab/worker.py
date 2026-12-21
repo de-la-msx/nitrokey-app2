@@ -20,6 +20,7 @@ from PySide6.QtCore import Signal, Slot
 
 from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
+from nitrokeyapp.error_messages import localize_error
 from nitrokeyapp.i18n import tr
 from nitrokeyapp.update import UpdateGUI, UpdateResult
 from nitrokeyapp.utils import get_transport
@@ -85,7 +86,9 @@ class VerifyAuthenticity(Job):
         try:
             authentic = self._verify(transport)
         except Exception as e:
-            self.trigger_error(tr("Failed to verify device authenticity: {e}").format(e=e))
+            self.trigger_error(
+                tr("Failed to verify device authenticity: {e}").format(e=localize_error(e))
+            )
             self.is_authentic.emit(False, None)
             return
 
