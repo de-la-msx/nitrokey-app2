@@ -40,6 +40,8 @@ jobs:
         run: poetry install
       - name: Create virtual environment
         run: poetry install --extras pcsc 
+      - name: Compile translations
+        run: poetry run python ci-scripts/update-translations.py release
       - name: Build onedir
         run: |
           poetry run pyinstaller ci-scripts/windows/pyinstaller/nitrokey-app-onedir.spec
