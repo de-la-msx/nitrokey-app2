@@ -13,19 +13,32 @@ NITROKEY_APP_LANGUAGE=de poetry run nitrokey-app2
 NITROKEY_APP_LANGUAGE=en poetry run nitrokey-app2
 ```
 
-The German translations live in `nitrokeyapp/ui/i18n/nitrokey_de.ts`. Qt loads
-the compiled `.qm` file from the same directory. To update the German source
-catalog and rebuild it:
+All editable catalogs live in `nitrokeyapp/ui/i18n/nitrokey_*.ts`. English
+is built into the application; German, Spanish, French, Italian and Russian
+are bundled as compiled Qt catalogs. The order of preferred system UI
+languages is respected, including English, with a language-only fallback
+for regional variants. To refresh, translate and compile the catalogs:
 
 ```sh
-python3 ci-scripts/update-translations.py de
-poetry run pyside6-lrelease nitrokeyapp/ui/i18n/nitrokey_de.ts
+make translations-update
+# Edit the .ts files with Qt Linguist or a text editor.
+make translations-release
+make translations-check
+make test
 ```
 
-The same commands can be used with another two-letter language code. Edit the
-TS file using Qt Linguist or a text editor. Commit both the TS and compiled QM
-files so that the normal package and standalone builds can include translations
-without an extra build dependency.
+Create a new source catalog with `poetry run python ci-scripts/update-translations.py <language-code>`.
+The language menu discovers valid compiled catalogs automatically. Commit both
+source and compiled files: Makefile build targets and the Windows and macOS
+packaging workflows recompile them automatically, while direct Poetry/pip or
+Flatpak builds can use the checked-in catalogs without an additional build
+dependency.
+
+CI checks all messages, placeholders and compiled translations, runs the
+device-free tests, and checks the wheel and source distribution on Linux,
+Windows and macOS. The tests can also be run on systems without Make using
+`poetry run python ci-scripts/update-translations.py check` and the
+unittest command below.
 
 Wrap Python UI messages in `tr("English source text")` from
 `nitrokeyapp.i18n`. For dynamic messages, use named placeholders, for example
@@ -33,6 +46,11 @@ Wrap Python UI messages in `tr("English source text")` from
 Qt's built-in UI translation mechanism. Do not translate identifiers, values
 that are compared in business logic, or user-supplied data. The password
 algorithm selector stores identifiers separately from its visible labels.
+Translate known device errors through `localize_error` and firmware warnings
+through `localize_update_warning`, which use stable SDK enum values instead of
+parsing diagnostic text. The original error details remain in the log;
+unrecognized exceptions retain their original messages. The translation
+layer does not change device behavior or authentication requirements.
 
 The catalog checks and a non-destructive Qt UI smoke test can be run with:
 

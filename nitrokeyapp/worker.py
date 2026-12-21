@@ -5,6 +5,7 @@ from contextlib import contextmanager
 from PySide6.QtCore import QObject, Signal, Slot
 
 from nitrokeyapp.common_ui import CommonUi
+from nitrokeyapp.error_messages import localize_error
 
 logger = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ class Job(QObject):
     @Slot(Exception)
     def trigger_exception(self, exc: Exception) -> None:
         logger.error(f"{self.__class__.__name__} raised: {exc}", exc_info=exc)
-        self.common_ui.info.error.emit(str(exc) or type(exc).__name__)
+        self.common_ui.info.error.emit(localize_error(exc))
         self.failed.emit()
         self.finished.emit()
 

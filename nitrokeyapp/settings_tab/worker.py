@@ -1,5 +1,6 @@
 import logging
 
+from fido2.ctap import CtapError
 from fido2.ctap2.base import Info
 from fido2.ctap2.pin import ClientPin
 from nitrokey.nk3 import NK3
@@ -9,6 +10,7 @@ from PySide6.QtCore import Signal, Slot
 from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
 from nitrokeyapp.device_label import LABEL_CONFIG_KEY
+from nitrokeyapp.error_messages import localize_error
 from nitrokeyapp.i18n import tr
 from nitrokeyapp.worker import Job, Worker
 
@@ -95,7 +97,7 @@ class SaveFidoPinJob(Job):
                     client_pin.set_pin(self.new_pin)
                     self.common_ui.info.info.emit(tr("FIDO2 PIN changed!"))
             except Exception as e:
-                self.trigger_error(tr("fido2 change_pin failed: {e}").format(e=e))
+                self.trigger_error(tr("fido2 change_pin failed: {e}").format(e=localize_error(e)))
         self.change_pw_fido.emit()
 
 
@@ -139,7 +141,9 @@ class SavePasswordsPinJob(Job):
                             secrets.set_pin_raw(self.new_pin)
                         self.common_ui.info.info.emit(tr("Passwords PIN changed!"))
                     except SecretsAppException as e:
-                        self.trigger_error(tr("PIN validation failed: {e}").format(e=e))
+                        self.trigger_error(
+                            tr("PIN validation failed: {e}").format(e=localize_error(e))
+                        )
 
         self.change_pw_passwords.emit()
 
@@ -166,13 +170,12 @@ class ResetFido(Job):
                     ctap2.reset()
                     self.common_ui.info.info.emit(tr("FIDO2 function reset successfully!"))
             except Exception as e:
-                a = str(e)
-                if a == "CTAP error: 0x30 - NOT_ALLOWED":
+                if isinstance(e, CtapError) and e.code == CtapError.ERR.NOT_ALLOWED:
                     self.common_ui.info.error.emit(
                         tr("Device connected for more than 10 sec. Re-plugging for reset!")
                     )
                 else:
-                    self.trigger_error(tr("fido2 reset failed: {e}").format(e=e))
+                    self.trigger_error(tr("fido2 reset failed: {e}").format(e=localize_error(e)))
         self.reset_fido.emit()
 
 
@@ -197,7 +200,7 @@ class ResetPasswords(Job):
                     secrets.reset()
                     self.common_ui.info.info.emit(tr("PASSWORDS function reset successfully!"))
             except SecretsAppException as e:
-                self.trigger_error(tr("Passwords reset failed: {e}").format(e=e))
+                self.trigger_error(tr("Passwords reset failed: {e}").format(e=localize_error(e)))
         self.reset_passwords.emit()
 
 
@@ -219,7 +222,7 @@ class SetDeviceLabel(Job):
                 # show what the device stored, not what was sent
                 label = device.admin.get_config(LABEL_CONFIG_KEY)
             except Exception as e:
-                self.trigger_error(tr("Failed to save the label: {e}").format(e=e))
+                self.trigger_error(tr("Failed to save the label: {e}").format(e=localize_error(e)))
                 return
         self.label_set.emit(self.data, label)
 

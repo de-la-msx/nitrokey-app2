@@ -12,6 +12,7 @@ from nitrokey.trussed.admin_app import InitStatus
 from nitrokey.trussed.updates import DeviceHandler, Updater, UpdateUi, Warning
 from PySide6.QtCore import QCoreApplication
 
+from nitrokeyapp.error_messages import localize_error, localize_update_warning
 from nitrokeyapp.i18n import tr
 
 if TYPE_CHECKING:
@@ -62,11 +63,12 @@ class UpdateGUI(UpdateUi):
         return UpdateException(UpdateStatus.ABORTED, *msgs)
 
     def raise_warning(self, warning: Warning) -> Exception:
-        return UpdateException(UpdateStatus.ERROR, warning.message)
+        return UpdateException(UpdateStatus.ERROR, localize_update_warning(warning))
 
     def show_warning(self, warning: Warning) -> None:
         res = self.run_confirm_dialog(
-            tr("DANGER - You can ignore this warning by pressing ok"), warning.message
+            tr("DANGER - You can ignore this warning by pressing ok"),
+            localize_update_warning(warning),
         )
         if not res:
             logger.info("Cancel clicked (during warning)")
@@ -267,7 +269,9 @@ class UpdateContext(DeviceHandler):
         except UpdateException as e:
             return UpdateResult(model=self.model, status=e.status, message=str(e))
         except Exception as e:
-            return UpdateResult(model=self.model, status=UpdateStatus.ERROR, message=str(e))
+            return UpdateResult(
+                model=self.model, status=UpdateStatus.ERROR, message=localize_error(e)
+            )
 
         if status.init_status is not None:
             if status.init_status & InitStatus.EXT_FLASH_NEED_REFORMAT:

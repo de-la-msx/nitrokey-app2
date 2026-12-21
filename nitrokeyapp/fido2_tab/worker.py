@@ -11,6 +11,7 @@ from PySide6.QtWidgets import QWidget
 
 from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
+from nitrokeyapp.error_messages import localize_error
 from nitrokeyapp.i18n import tr
 from nitrokeyapp.worker import Job, Worker
 
@@ -170,10 +171,14 @@ class ListCredentialsJob(Job):
             state = self._enumerate(pin)
         except CtapError as e:
             self.pin_cache.clear()
-            self.trigger_error(tr("FIDO2 PIN authentication failed: {e}").format(e=e))
+            self.trigger_error(
+                tr("FIDO2 PIN authentication failed: {e}").format(e=localize_error(e))
+            )
             return
         except Exception as e:
-            self.trigger_error(tr("Failed to list FIDO2 credentials: {e}").format(e=e))
+            self.trigger_error(
+                tr("Failed to list FIDO2 credentials: {e}").format(e=localize_error(e))
+            )
             return
 
         if pin_was_queried:
@@ -259,10 +264,12 @@ class DeleteCredentialJob(Job):
                 cred_mgmt.delete_cred(descriptor)
         except CtapError as e:
             self.pin_cache.clear()
-            self.trigger_error(tr("FIDO2 delete failed: {e}").format(e=e))
+            self.trigger_error(tr("FIDO2 delete failed: {e}").format(e=localize_error(e)))
             return
         except Exception as e:
-            self.trigger_error(tr("Failed to delete FIDO2 credential: {e}").format(e=e))
+            self.trigger_error(
+                tr("Failed to delete FIDO2 credential: {e}").format(e=localize_error(e))
+            )
             return
 
         if pin_was_queried:

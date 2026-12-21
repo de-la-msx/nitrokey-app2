@@ -1,4 +1,4 @@
-.PHONY: clean 
+.PHONY: clean translations-update translations-release translations-check test
 
 -include variables.mk
 
@@ -26,14 +26,27 @@ clean: semi-clean
 	poetry env remove --all
 	rm -rf .mypy_cache
 
+# translations
+translations-update:
+	poetry run python ci-scripts/update-translations.py update
+
+translations-release:
+	poetry run python ci-scripts/update-translations.py release
+
+translations-check:
+	poetry run python ci-scripts/update-translations.py check
+
+test: translations-check
+	QT_QPA_PLATFORM=offscreen poetry run python -m unittest discover -s tests -v
+
 # build
-build:
+build: translations-release
 	poetry build
 
-build-pyinstaller-onefile:
+build-pyinstaller-onefile: translations-release
 	poetry run pyinstaller ci-scripts/linux/pyinstaller/nitrokey-app-onefile.spec
 
-build-pyinstaller-onedir:
+build-pyinstaller-onedir: translations-release
 	poetry run pyinstaller ci-scripts/linux/pyinstaller/nitrokey-app-onedir.spec
 
 # code checks
@@ -46,7 +59,7 @@ check-style:
 check-typing:
 	poetry run mypy $(PACKAGE_NAME)/
 
-check: check-format check-style check-typing
+check: check-format check-style check-typing translations-check
 
 fix:
 	$(RUFF) format $(PACKAGE_NAME)/

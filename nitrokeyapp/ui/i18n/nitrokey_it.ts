@@ -212,6 +212,10 @@
             <translation>L’app è aggiornata</translation>
         </message>
         <message>
+            <source>Authentication is required before this operation.</source>
+            <translation>È necessaria l'autenticazione prima di questa operazione.</translation>
+        </message>
+        <message>
             <source>Bad signature</source>
             <translation>Firma non valida</translation>
         </message>
@@ -258,6 +262,10 @@
         <message>
             <source>Copy passphrase</source>
             <translation>Copia la frase segreta</translation>
+        </message>
+        <message>
+            <source>Could not determine the device state as the current firmware is too old. Please update to firmware version v1.3.1 first.</source>
+            <translation>Impossibile determinare lo stato del dispositivo perché il firmware attuale è troppo vecchio. Aggiornare prima il firmware alla versione v1.3.1.</translation>
         </message>
         <message>
             <source>Credential ID:</source>
@@ -412,8 +420,20 @@ ATTENZIONE: rimangono solo {attempts} tentativo/i prima del blocco permanente de
             <translation>Il file system esterno deve essere riformattato. Contattare support@nitrokey.com per ulteriori informazioni su come risolvere il problema.</translation>
         </message>
         <message>
+            <source>FIDO2 PIN authentication failed.</source>
+            <translation>Autenticazione tramite PIN FIDO2 non riuscita.</translation>
+        </message>
+        <message>
             <source>FIDO2 PIN authentication failed: {e}</source>
             <translation>Autenticazione tramite PIN FIDO2 non riuscita: {e}</translation>
+        </message>
+        <message>
+            <source>FIDO2 PIN authentication is required again.</source>
+            <translation>È necessario autenticarsi di nuovo tramite il PIN FIDO2.</translation>
+        </message>
+        <message>
+            <source>FIDO2 PIN authentication is temporarily blocked. Reconnect the Nitrokey.</source>
+            <translation>L'autenticazione tramite PIN FIDO2 è temporaneamente bloccata. Ricollegare il Nitrokey.</translation>
         </message>
         <message>
             <source>FIDO2 PIN changed!</source>
@@ -574,8 +594,20 @@ Installarlo per utilizzare la modalità CCID.</translation>
             <translation>Dispositivo di test Nitrokey</translation>
         </message>
         <message>
+            <source>No FIDO2 PIN is configured.</source>
+            <translation>Non è configurato alcun PIN FIDO2.</translation>
+        </message>
+        <message>
             <source>No connection</source>
             <translation>Nessuna connessione</translation>
+        </message>
+        <message>
+            <source>No matching passkeys were found.</source>
+            <translation>Non è stata trovata alcuna passkey corrispondente.</translation>
+        </message>
+        <message>
+            <source>Not enough space on the internal filesystem to perform the firmware update. See the release notes for more information: {url}</source>
+            <translation>Spazio insufficiente nel file system interno per aggiornare il firmware. Consultare le note di rilascio per ulteriori informazioni: {url}</translation>
         </message>
         <message>
             <source>Not passwords</source>
@@ -810,6 +842,22 @@ Eseguire ora l’aggiornamento del firmware?</translation>
             <translation>Lingua di sistema</translation>
         </message>
         <message>
+            <source>The FIDO2 PIN is blocked.</source>
+            <translation>Il PIN FIDO2 è bloccato.</translation>
+        </message>
+        <message>
+            <source>The FIDO2 PIN is incorrect.</source>
+            <translation>Il PIN FIDO2 non è corretto.</translation>
+        </message>
+        <message>
+            <source>The FIDO2 communication channel is invalid. Reconnect the Nitrokey.</source>
+            <translation>Il canale di comunicazione FIDO2 non è valido. Ricollegare il Nitrokey.</translation>
+        </message>
+        <message>
+            <source>The FIDO2 credential storage is full.</source>
+            <translation>La memoria delle credenziali FIDO2 è piena.</translation>
+        </message>
+        <message>
             <source>The HMAC-Secret is not {length} chars long</source>
             <translation>Il segreto HMAC deve contenere esattamente {length} caratteri</translation>
         </message>
@@ -820,6 +868,30 @@ Eseguire ora l’aggiornamento del firmware?</translation>
         <message>
             <source>The PINs you entered do not match. The PIN has not been changed.</source>
             <translation>I PIN inseriti non coincidono. Il PIN non è stato modificato.</translation>
+        </message>
+        <message>
+            <source>The conditions for this operation were not met.</source>
+            <translation>Le condizioni necessarie per questa operazione non sono soddisfatte.</translation>
+        </message>
+        <message>
+            <source>The credential was not found on the device.</source>
+            <translation>La credenziale non è stata trovata sul dispositivo.</translation>
+        </message>
+        <message>
+            <source>The current state of the device cannot be checked as it is already in bootloader mode. Please review the release notes at: {url}</source>
+            <translation>Impossibile verificare lo stato attuale del dispositivo perché è già in modalità bootloader. Consultare le note di rilascio: {url}</translation>
+        </message>
+        <message>
+            <source>The device blocked the requested operation.</source>
+            <translation>Il dispositivo ha bloccato l'operazione richiesta.</translation>
+        </message>
+        <message>
+            <source>The device is busy. Please try again.</source>
+            <translation>Il dispositivo è occupato. Riprovare.</translation>
+        </message>
+        <message>
+            <source>The device rejected the supplied data.</source>
+            <translation>Il dispositivo ha rifiutato i dati inviati.</translation>
         </message>
         <message>
             <source>The file is encrypted. Please enter the passphrase.</source>
@@ -846,8 +918,28 @@ Eseguire ora l’aggiornamento del firmware?</translation>
             <translation>Impossibile salvare la lingua preferita.</translation>
         </message>
         <message>
+            <source>The new PIN does not meet the device's PIN requirements.</source>
+            <translation>Il nuovo PIN non soddisfa i requisiti del dispositivo.</translation>
+        </message>
+        <message>
+            <source>The operation timed out. Please try again.</source>
+            <translation>Tempo scaduto per l'operazione. Riprovare.</translation>
+        </message>
+        <message>
+            <source>The operation was denied or cancelled.</source>
+            <translation>L'operazione è stata rifiutata o annullata.</translation>
+        </message>
+        <message>
+            <source>The requested operation is not supported by the device.</source>
+            <translation>Il dispositivo non supporta l'operazione richiesta.</translation>
+        </message>
+        <message>
             <source>The version of the firmware image is the same as on the device. Do you want to continue anyway?</source>
             <translation>La versione dell’immagine del firmware coincide con quella del dispositivo. Continuare comunque?</translation>
+        </message>
+        <message>
+            <source>There is not enough space left on the device.</source>
+            <translation>Spazio insufficiente sul dispositivo.</translation>
         </message>
         <message>
             <source>This action cannot be undone.</source>
@@ -864,6 +956,10 @@ Eseguire ora l’aggiornamento del firmware?</translation>
         <message>
             <source>This option disables encryption of the exported file and is discouraged. Only use for interoperability with other password managers.</source>
             <translation>Questa opzione disattiva la cifratura del file esportato ed è sconsigliata. Usarla solo per garantire la compatibilità con altri gestori di password.</translation>
+        </message>
+        <message>
+            <source>Touch the Nitrokey to confirm the operation.</source>
+            <translation>Toccare il Nitrokey per confermare l'operazione.</translation>
         </message>
         <message>
             <source>Unable to communicate for FIDO commands</source>
@@ -914,6 +1010,10 @@ Eseguire ora l’aggiornamento del firmware?</translation>
             <translation>Verifica non riuscita</translation>
         </message>
         <message>
+            <source>Verification failed. Check the PIN or code.</source>
+            <translation>Verifica non riuscita. Controllare il PIN o il codice.</translation>
+        </message>
+        <message>
             <source>Verification successful</source>
             <translation>Verifica riuscita</translation>
         </message>
@@ -944,6 +1044,10 @@ Eseguire ora l’aggiornamento del firmware?</translation>
         <message>
             <source>Working... Press your Nitrokey if it blinks.</source>
             <translation>Operazione in corso… Toccare la Nitrokey se lampeggia.</translation>
+        </message>
+        <message>
+            <source>Your Nitrokey SDK version is outdated. Please update this program to the latest version and try again.</source>
+            <translation>La versione dell'SDK Nitrokey è obsoleta. Aggiornare il programma alla versione più recente e riprovare.</translation>
         </message>
         <message>
             <source>bootloader enabled</source>

@@ -30,6 +30,9 @@ def language_options() -> dict[str, str]:
     options = {"system": tr("System language"), "en": "English"}
     for path in sorted(CATALOG_DIR.glob("nitrokey_*.qm")):
         code = path.stem.removeprefix("nitrokey_")
+        translator = QTranslator()
+        if not translator.load(str(path)) or translator.isEmpty():
+            continue
         if code not in options:
             locale = QLocale(code)
             native_name = locale.nativeLanguageName()
@@ -61,6 +64,19 @@ def save_language(code: str, settings: QSettings | None = None) -> bool:
     return settings.status() == QSettings.Status.NoError
 
 
+def resolve_system_language(preferences: list[str], available: set[str]) -> str:
+    """Honor the order of the system's preferred UI languages, including English."""
+    for tag in preferences:
+        name = QLocale(tag).name()
+        language = name.split("_")[0]
+        if language == "en":
+            return "en"
+        for code in (name, language):
+            if code in available:
+                return code
+    return "en"
+
+
 def install_translations(app: QCoreApplication) -> list[QTranslator]:
     """Install a matching catalog before constructing widgets.
 
@@ -69,7 +85,12 @@ def install_translations(app: QCoreApplication) -> list[QTranslator]:
     Missing catalogs leave the original English text intact.
     """
     language = os.environ.get(LANGUAGE_ENV) or preferred_language()
-    locale = QLocale.system() if language == "system" else QLocale(language)
+    if language == "system":
+        system = QLocale.system()
+        language = resolve_system_language(
+            system.uiLanguages() or [system.name()], set(language_options())
+        )
+    locale = QLocale(language)
     language_code = locale.name().split("_")[0]
     translators: list[QTranslator] = []
 
