@@ -42,7 +42,7 @@ class Job(QObject):
     @Slot(Exception)
     def trigger_exception(self, exc: Exception) -> None:
         logger.error(f"{self.__class__.__name__} raised: {exc}", exc_info=exc)
-        self.common_ui.info.error.emit(localize_error(exc))
+        self.common_ui.info.error.emit(localize_error(exc, standalone=True))
         self.failed.emit()
         self.finished.emit()
 

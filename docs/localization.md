@@ -1,67 +1,92 @@
 # Localization
 
-The Nitrokey App uses Qt translation catalogs. It selects a catalog matching
-the system locale at startup by default. The **Language** menu allows users to
-select the system language, English, or any bundled translation. The selection
-is saved locally. Choose **Restart App** in the confirmation dialog to apply
-the selection immediately, or close the dialog and restart manually. When there is no
-matching catalog, the original English strings are displayed. To temporarily
-override the saved selection for testing:
+Run `make init` in a fresh checkout. It installs the project dependencies and
+compiles the Qt catalogs. Launch with `poetry run nitrokey-app2`.
+
+## Choosing a language
+
+The app follows the system's preferred UI languages in order, including English.
+Regional variants such as French (Canada) can use the French catalog. System
+mode keeps the system's number and date formats. English is the built-in
+fallback for unsupported languages and unfinished messages.
+
+Choose **Language** to set a local preference or return to **System language**.
+**Restart App** applies the change immediately. You can also wait until the
+next launch. The app allows a restart only while the device workers are idle.
+It tries to restore the previous device, tab and settings section. If the
+device has gone away, the app returns to Home. Unsaved edits, PINs and
+passwords are discarded.
+
+For a temporary override on Linux or macOS, run one of these commands.
+Restarting from the language dialog clears the override.
 
 ```sh
 NITROKEY_APP_LANGUAGE=de poetry run nitrokey-app2
 NITROKEY_APP_LANGUAGE=en poetry run nitrokey-app2
 ```
 
-All editable catalogs live in `nitrokeyapp/ui/i18n/nitrokey_*.ts`. English
-is built into the application; German, Spanish, French, Italian and Russian
-are bundled as compiled Qt catalogs. The order of preferred system UI
-languages is respected, including English, with a language-only fallback
-for regional variants. To refresh, translate and compile the catalogs:
+## Editing translations
 
-```sh
-make translations-update
-# Edit the .ts files with Qt Linguist or a text editor.
-make translations-release
-make translations-check
-make test
+The editable catalogs are in `nitrokeyapp/ui/i18n/nitrokey_*.ts`. Open them
+in Qt Linguist or a text editor. Commit the source catalogs. The build
+generates the binary `.qm` files and bundles Qt's own dialog translations.
+
+1. Run `make translations-update` after adding or changing UI messages.
+   This invokes `pyside6-lupdate` on Python files and the active Qt forms.
+2. Edit the translations. Mark drafts as unfinished to keep the English
+   text in the application until they are ready.
+3. Run `make test` to check the sources, compile with
+   `pyside6-lrelease -nounfinished` and run the device-free Qt tests.
+   For a quick rebuild alone, use `make translations-release`.
+
+To add a language, generate a catalog using its language code. For example,
+run `poetry run python ci-scripts/update-translations.py pt` for Portuguese.
+Translate the entries and rebuild. The language menu discovers nonempty
+compiled catalogs automatically. If Qt does not supply a matching
+`qtbase` catalog, its standard dialogs may use English.
+
+`make translations-check` compares the catalog keys with a fresh extraction
+without rewriting your files. It checks contexts, placeholders and plural
+forms. For a release that requires every translation to be finished, run
+`poetry run python ci-scripts/update-translations.py check --strict`.
+
+## Writing UI messages
+
+Use literal context names and English source strings so Qt can extract them.
+For example, use the following pattern in Python.
+
+```python
+from nitrokeyapp.i18n import translate
+
+label = translate("DeviceOverview", "Version {version}").format(version=version)
 ```
 
-Create a new source catalog with `poetry run python ci-scripts/update-translations.py <language-code>`.
-The language menu discovers valid compiled catalogs automatically. Commit both
-source and compiled files: Makefile build targets and the Windows and macOS
-packaging workflows recompile them automatically, while direct Poetry/pip or
-Flatpak builds can use the checked-in catalogs without an additional build
-dependency.
+In a QObject subclass, use `self.tr("Attempts left: %n", None, attempts)`
+for a count. Supply each plural form requested by Qt Linguist. Keep named
+Python fields and Qt placeholders intact. Qt translates the active
+`.ui` forms when they load.
 
-CI checks all messages, placeholders and compiled translations, runs the
-device-free tests, and checks the wheel and source distribution on Linux,
-Windows and macOS. The tests can also be run on systems without Make using
-`poetry run python ci-scripts/update-translations.py check` and the
-unittest command below.
+Keep identifiers, values used in device operations and user data separate
+from translated labels. Map known SDK errors and firmware warnings using
+`localize_error` and `localize_update_warning`. Unknown diagnostics retain
+their original text, which may be in English.
 
-Wrap Python UI messages in `tr("English source text")` from
-`nitrokeyapp.i18n`. For dynamic messages, use named placeholders, for example
-`tr("Version {version}").format(version=version)`. UI files are loaded using
-Qt's built-in UI translation mechanism. Do not translate identifiers, values
-that are compared in business logic, or user-supplied data. The password
-algorithm selector stores identifiers separately from its visible labels.
-Translate known device errors through `localize_error` and firmware warnings
-through `localize_update_warning`, which use stable SDK enum values instead of
-parsing diagnostic text. The original error details remain in the log;
-unrecognized exceptions retain their original messages. The translation
-layer does not change device behavior or authentication requirements.
+## Checking distribution packages
 
-The catalog checks and a non-destructive Qt UI smoke test can be run with:
+`make build` compiles the translations, builds the wheel and source archive
+with Poetry, and compares their catalogs byte for byte with the generated
+files. Direct pip builds use a PEP 517 wrapper around poetry-core. An offline
+build with `--no-build-isolation` needs poetry-core and PySide6 already
+installed. The PyInstaller build targets and the Windows and macOS release
+workflows also verify the packaged catalogs.
+
+On systems without Make, after installing the dependencies with Poetry,
+run the following commands with `QT_QPA_PLATFORM` set to `offscreen`.
 
 ```sh
-QT_QPA_PLATFORM=offscreen poetry run python -m unittest discover -s tests -v
+poetry run python ci-scripts/update-translations.py check
+poetry run python ci-scripts/update-translations.py release
+poetry run python -m unittest discover -s tests -v
+poetry build
+poetry run python ci-scripts/check-package-translations.py
 ```
-
-The Restart App button uses the saved menu preference, removing any temporary
-language override from the restarted process. It waits for idle device workers
-and does not restart during a firmware update. It restores the previously
-selected device and tab (and settings section when available), or the Home
-page if the device is no longer present. It does not retain PINs, passwords,
-or unsaved changes. Some diagnostics and messages provided directly by
-third-party libraries may remain in English.

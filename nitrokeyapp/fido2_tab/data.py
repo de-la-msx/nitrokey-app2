@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 
 # COSE algorithm identifiers -> human readable names
 # see https://www.iana.org/assignments/cose/cose.xhtml#algorithms
@@ -23,9 +23,9 @@ COSE_ALGORITHMS = {
 # see CTAP 2.1, "Credential Protection (credProtect)"
 def cred_protect_policies() -> dict[int, str]:
     return {
-        1: tr("User verification optional"),
-        2: tr("User verification optional (with credential list)"),
-        3: tr("User verification required"),
+        1: translate("PasskeyDetails", "User verification optional"),
+        2: translate("PasskeyDetails", "User verification optional (with credential list)"),
+        3: translate("PasskeyDetails", "User verification required"),
     }
 
 
@@ -46,7 +46,7 @@ class Fido2Credential:
 
     @property
     def user_label(self) -> str:
-        return self.user_display_name or self.user_name or tr("(no name)")
+        return self.user_display_name or self.user_name or translate("PasskeyDetails", "(no name)")
 
     @property
     def algorithm_label(self) -> str | None:
@@ -89,9 +89,15 @@ class Fido2ListState:
         """
         if not self.valid:
             return None
-        parts = [tr("{existing_count} stored").format(existing_count=self.existing_count)]
+        parts = [
+            translate("PasskeyDetails", "{existing_count} stored").format(
+                existing_count=self.existing_count
+            )
+        ]
         if self.remaining_count is not None:
             parts.append(
-                tr("up to {remaining_count} free").format(remaining_count=self.remaining_count)
+                translate("PasskeyDetails", "up to {remaining_count} free").format(
+                    remaining_count=self.remaining_count
+                )
             )
-        return tr("Passkeys: ") + ", ".join(parts)
+        return translate("PasskeyDetails", "Passkeys: ") + ", ".join(parts)

@@ -12,7 +12,7 @@ from PySide6.QtWidgets import QWidget
 from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
 from nitrokeyapp.error_messages import localize_error
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 from nitrokeyapp.worker import Job, Worker
 
 from .data import Fido2Credential, Fido2ListState
@@ -43,7 +43,7 @@ def build_fido2_list_state(cred_mgmt: CredentialManagement) -> Fido2ListState:
     for rp_result in cred_mgmt.enumerate_rps():
         rp = rp_result.get(CredentialManagement.RESULT.RP) or {}
         rp_hash = rp_result.get(CredentialManagement.RESULT.RP_ID_HASH)
-        rp_id = rp.get("id", tr("(unknown)"))
+        rp_id = rp.get("id", translate("PasskeyOperations", "(unknown)"))
         rp_name = rp.get("name")
 
         for cred in cred_mgmt.enumerate_creds(rp_hash):
@@ -143,7 +143,9 @@ class ListCredentialsJob(Job):
 
         retries = self._get_pin_retries()
         if retries is None:
-            self.trigger_error(tr("FIDO2 PIN is not set on this device"))
+            self.trigger_error(
+                translate("PasskeyOperations", "FIDO2 PIN is not set on this device")
+            )
             return
 
         self._pin_ui_conn = self.pin_ui.connect_actions(
@@ -172,12 +174,16 @@ class ListCredentialsJob(Job):
         except CtapError as e:
             self.pin_cache.clear()
             self.trigger_error(
-                tr("FIDO2 PIN authentication failed: {e}").format(e=localize_error(e))
+                translate("PasskeyOperations", "FIDO2 PIN authentication failed: {e}").format(
+                    e=localize_error(e)
+                )
             )
             return
         except Exception as e:
             self.trigger_error(
-                tr("Failed to list FIDO2 credentials: {e}").format(e=localize_error(e))
+                translate("PasskeyOperations", "Failed to list FIDO2 credentials: {e}").format(
+                    e=localize_error(e)
+                )
             )
             return
 
@@ -227,7 +233,9 @@ class DeleteCredentialJob(Job):
 
         retries = self._get_pin_retries()
         if retries is None:
-            self.trigger_error(tr("FIDO2 PIN is not set on this device"))
+            self.trigger_error(
+                translate("PasskeyOperations", "FIDO2 PIN is not set on this device")
+            )
             return
 
         self._pin_ui_conn = self.pin_ui.connect_actions(
@@ -264,18 +272,24 @@ class DeleteCredentialJob(Job):
                 cred_mgmt.delete_cred(descriptor)
         except CtapError as e:
             self.pin_cache.clear()
-            self.trigger_error(tr("FIDO2 delete failed: {e}").format(e=localize_error(e)))
+            self.trigger_error(
+                translate("PasskeyOperations", "FIDO2 delete failed: {e}").format(
+                    e=localize_error(e)
+                )
+            )
             return
         except Exception as e:
             self.trigger_error(
-                tr("Failed to delete FIDO2 credential: {e}").format(e=localize_error(e))
+                translate("PasskeyOperations", "Failed to delete FIDO2 credential: {e}").format(
+                    e=localize_error(e)
+                )
             )
             return
 
         if pin_was_queried:
             self.pin_cache.update(self.data, pin)
 
-        self.common_ui.info.info.emit(tr("FIDO2 credential deleted"))
+        self.common_ui.info.info.emit(translate("PasskeyOperations", "FIDO2 credential deleted"))
         self.credential_deleted.emit(self.credential)
 
 

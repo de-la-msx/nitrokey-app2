@@ -47,6 +47,8 @@ jobs:
         run: |
           source $(poetry env info --path)/bin/activate
           pyinstaller ci-scripts/macos/pyinstaller/nitrokey-app-onedir_arm64.spec
+      - name: Verify packaged translations
+        run: poetry run python ci-scripts/check-package-translations.py dist/nitrokey-app2.app
       - name: Set application metadata
         run: |
           plutil \

@@ -20,14 +20,13 @@ _LANGUAGE_NAMES = {
 }
 
 
-def tr(source: str) -> str:
-    """Translate a user-facing Python string at the time it is displayed."""
-    return QCoreApplication.translate("NitrokeyApp", source)
+# Use Qt’s native translate(context, source) signature so lupdate sees the context.
+translate = QCoreApplication.translate
 
 
 def language_options() -> dict[str, str]:
     """The original English UI and languages with a compiled catalog."""
-    options = {"system": tr("System language"), "en": "English"}
+    options = {"system": translate("LanguageSettings", "System language"), "en": "English"}
     for path in sorted(CATALOG_DIR.glob("nitrokey_*.qm")):
         code = path.stem.removeprefix("nitrokey_")
         translator = QTranslator()
@@ -78,37 +77,44 @@ def resolve_system_language(preferences: list[str], available: set[str]) -> str:
 
 
 def install_translations(app: QCoreApplication) -> list[QTranslator]:
-    """Install a matching catalog before constructing widgets.
+    """Select the UI language before creating widgets and retain both translators."""
+    request = os.environ.get(LANGUAGE_ENV, "").strip() or preferred_language()
+    system = QLocale.system()
+    available = set(language_options())
+    if request == "system":
+        code = resolve_system_language(system.uiLanguages() or [system.name()], available)
+        # Keep regional conventions even when the OS prefers another UI language.
+        locale = system
+    else:
+        requested = QLocale(request)
+        code = resolve_system_language([request], available)
+        # A German speaker in Switzerland should retain Swiss number formats.
+        if request == system.name().split("_")[0]:
+            locale = system
+        elif code == "en" and requested.language() != QLocale.Language.English:
+            locale = QLocale("en")
+        else:
+            locale = requested
+    QLocale.setDefault(locale)
+    if code == "en":
+        return []
 
-    An environment override takes precedence over the stored preference.
-    Keep the returned translators alive for the lifetime of the application.
-    Missing catalogs leave the original English text intact.
-    """
-    language = os.environ.get(LANGUAGE_ENV) or preferred_language()
-    if language == "system":
-        system = QLocale.system()
-        language = resolve_system_language(
-            system.uiLanguages() or [system.name()], set(language_options())
-        )
-    locale = QLocale(language)
-    language_code = locale.name().split("_")[0]
-    translators: list[QTranslator] = []
+    translator = QTranslator(app)
+    if not translator.load(str(CATALOG_DIR / f"nitrokey_{code}.qm")) or translator.isEmpty():
+        return []
 
-    for code in dict.fromkeys((locale.name(), language_code)):
-        translator = QTranslator(app)
-        if translator.load(str(CATALOG_DIR / f"nitrokey_{code}.qm")):
-            qt_translator = QTranslator(app)
-            qt_path = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
-            if qt_translator.load(f"qtbase_{language_code}", qt_path):
-                app.installTranslator(qt_translator)
-                translators.append(qt_translator)
-
-            app.installTranslator(translator)
-            translators.append(translator)
+    translators = []
+    qt_translator = QTranslator(app)
+    installed = Path(QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath))
+    for directory in (installed, CATALOG_DIR):
+        if qt_translator.load(str(directory / f"qtbase_{code}.qm")) and not qt_translator.isEmpty():
+            app.installTranslator(qt_translator)
+            translators.append(qt_translator)
             break
-
+    app.installTranslator(translator)
+    translators.append(translator)
     return translators
 
 
 def language_override_active() -> bool:
-    return bool(os.environ.get(LANGUAGE_ENV))
+    return bool(os.environ.get(LANGUAGE_ENV, "").strip())

@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QMetaObject, QObject, Signal, Slot
 from PySide6.QtWidgets import QInputDialog, QLineEdit, QWidget
 
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 
 
 class Fido2PinUi(QObject):
@@ -21,10 +21,8 @@ class Fido2PinUi(QObject):
     def _query(self, attempts: int) -> None:
         pin, ok = QInputDialog.getText(
             self.app_widget,
-            tr("Enter FIDO2 PIN"),
-            tr("Please enter the FIDO2 PIN (remaining retries: {attempts}):").format(
-                attempts=attempts
-            ),
+            translate("Fido2PinUi", "Enter FIDO2 PIN"),
+            self.tr("Enter the FIDO2 PIN (attempts left: %n):", None, attempts),
             QLineEdit.EchoMode.Password,
         )
         if ok and pin:

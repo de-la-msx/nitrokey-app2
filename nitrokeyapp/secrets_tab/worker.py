@@ -16,7 +16,7 @@ from PySide6.QtWidgets import QWidget
 
 from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 from nitrokeyapp.worker import Job, Worker
 
 from .data import Credential, OtpData, OtpKind
@@ -121,7 +121,9 @@ class VerifyPinJob(Job):
     def run(self) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             select = secrets.select()
@@ -141,7 +143,9 @@ class VerifyPinJob(Job):
     def pin_queried(self, pin: str) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             try:
@@ -153,13 +157,17 @@ class VerifyPinJob(Job):
                 logger.warning(f"Secrets PIN verification failed: {e}")
                 self.pin_cache.clear()
                 # TODO: repeat on failure
-                self.trigger_error(tr("Incorrect PIN. Please try again."))
+                self.trigger_error(
+                    translate("PasswordOperations", "Incorrect PIN. Please try again.")
+                )
 
     @Slot(str)
     def pin_chosen(self, pin: str) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             with self.touch_prompt():
@@ -169,7 +177,7 @@ class VerifyPinJob(Job):
         if select.pin_attempt_counter:
             self.pin_queried(pin)
         else:
-            self.trigger_error(tr("Failed to set Secrets PIN"))
+            self.trigger_error(translate("PasswordOperations", "Failed to set Secrets PIN"))
 
     @Slot(str)
     def trigger_error(self, msg: str) -> None:
@@ -218,15 +226,18 @@ class EditCredentialJob(Job):
 
         if self.old_cred_id not in self.all_credentials:
             self.trigger_error(
-                tr("A credential with the name {old_cred_id!r} does not exists.").format(
-                    old_cred_id=self.old_cred_id
-                )
+                translate(
+                    "PasswordOperations",
+                    "A credential with the name {old_cred_id!r} does not exist.",
+                ).format(old_cred_id=self.old_cred_id)
             )
             return
 
         if self.credential.id != self.old_cred_id and self.credential.id in self.all_credentials:
             self.trigger_error(
-                tr("A credential named '{name}' already exists.").format(name=self.credential.name)
+                translate(
+                    "PasswordOperations", "A credential named '{name}' already exists."
+                ).format(name=self.credential.name)
             )
             return
 
@@ -311,7 +322,9 @@ class EditCredentialJob(Job):
     def edit_credential_final(self) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             with self.touch_prompt():
@@ -373,9 +386,9 @@ class AddCredentialJob(Job):
         ids = {credential.id for credential in credentials}
         if self.credential.id in ids:
             self.trigger_error(
-                tr("A credential with the name {name} already exists.").format(
-                    name=self.credential.name
-                )
+                translate(
+                    "PasswordOperations", "A credential with the name {name} already exists."
+                ).format(name=self.credential.name)
             )
         elif self.credential.protected:
             verify_pin_job = VerifyPinJob(
@@ -398,11 +411,15 @@ class AddCredentialJob(Job):
 
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
 
             if self.credential.uri and self.credential.id:
-                self.trigger_error(tr("Other fields must be empty if URI is used"))
+                self.trigger_error(
+                    translate("PasswordOperations", "Other fields must be empty if URI is used")
+                )
 
             secrets = SecretsApp(device)
             with self.touch_prompt():
@@ -482,7 +499,9 @@ class DeleteCredentialJob(Job):
     def delete_credential(self) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             try:
@@ -528,7 +547,9 @@ class GenerateOtpJob(Job):
     def generate_otp(self) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
 
@@ -585,7 +606,9 @@ class ListCredentialsJob(Job):
         else:
             with self.data.open() as device:
                 if not isinstance(device, NK3):
-                    self.trigger_error(tr("This device does not support Passwords"))
+                    self.trigger_error(
+                        translate("PasswordOperations", "This device does not support Passwords")
+                    )
                     return
                 secrets = SecretsApp(device)
                 credentials = Credential.list(secrets)
@@ -599,7 +622,9 @@ class ListCredentialsJob(Job):
 
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             for credential in Credential.list(secrets):
@@ -643,7 +668,9 @@ class GetCredentialJob(Job):
     def get_credential(self) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("PasswordOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             try:

@@ -13,7 +13,7 @@ from pathlib import Path
 
 from PySide6.QtWidgets import QFileDialog, QWidget
 
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 
 logger = logging.getLogger(__name__)
 
@@ -68,7 +68,7 @@ def log_environment() -> None:
 
 
 def save_log(log_file: str, parent: QWidget) -> None:
-    path, _ = QFileDialog.getSaveFileName(parent, tr("Save Log File"))
+    path, _ = QFileDialog.getSaveFileName(parent, translate("LogExport", "Save Log File"))
     if path:
         root_logger = logging.getLogger()
         for handler in root_logger.handlers:

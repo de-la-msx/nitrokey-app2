@@ -12,6 +12,7 @@ ALL: init build
 
 # setup environment
 init: update-venv
+	poetry run python ci-scripts/update-translations.py release
 
 update-venv:
 	poetry sync --without=deploy
@@ -25,6 +26,7 @@ semi-clean:
 clean: semi-clean
 	poetry env remove --all
 	rm -rf .mypy_cache
+	rm -f $(PACKAGE_NAME)/ui/i18n/*.qm
 
 # translations
 translations-update:
@@ -36,18 +38,21 @@ translations-release:
 translations-check:
 	poetry run python ci-scripts/update-translations.py check
 
-test: translations-check
+test: translations-check translations-release
 	QT_QPA_PLATFORM=offscreen poetry run python -m unittest discover -s tests -v
 
 # build
 build: translations-release
-	poetry build
+	poetry build --clean
+	poetry run python ci-scripts/check-package-translations.py
 
 build-pyinstaller-onefile: translations-release
 	poetry run pyinstaller ci-scripts/linux/pyinstaller/nitrokey-app-onefile.spec
+	poetry run python ci-scripts/check-package-translations.py dist/nitrokey-app2
 
 build-pyinstaller-onedir: translations-release
 	poetry run pyinstaller ci-scripts/linux/pyinstaller/nitrokey-app-onedir.spec
+	poetry run python ci-scripts/check-package-translations.py dist/nitrokey-app2
 
 # code checks
 check-format:

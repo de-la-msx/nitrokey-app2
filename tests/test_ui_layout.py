@@ -31,6 +31,32 @@ class LayoutTest(unittest.TestCase):
             },
         )
 
+    def test_combo_box_arrows_are_visible_in_both_themes(self) -> None:
+        from PySide6.QtWidgets import QComboBox
+
+        from nitrokeyapp.__main__ import _STYLESHEET_DARK, _STYLESHEET_LIGHT
+        from nitrokeyapp.qt_utils_mix_in import QtUtilsMixIn
+
+        QtUtilsMixIn.register_icon_search_path()
+        for style in (_STYLESHEET_LIGHT, _STYLESHEET_DARK):
+            self.app.setStyleSheet(style)
+            combo = QComboBox()
+            combo.resize(180, 50)
+            combo.show()
+            self.app.processEvents()
+            image = combo.grab().toImage()
+            scale = image.devicePixelRatio()
+            y = int(combo.height() / 2 * scale)
+            x = int((combo.width() - 13) * scale)
+            radius = int(9 * scale)
+            colors = [
+                image.pixelColor(i, j).lightness()
+                for i in range(x - radius, x + radius)
+                for j in range(y - radius, y + radius)
+            ]
+            self.assertGreater(max(colors) - min(colors), 40)
+            combo.close()
+
     def test_password_actions_fit_every_language(self) -> None:
         from PySide6.QtCore import QTranslator
 
@@ -59,9 +85,7 @@ class LayoutTest(unittest.TestCase):
                         heights = [b.height() for b in buttons]
                         self.assertLessEqual(max(widths) - min(widths), 1)
                         self.assertLessEqual(max(heights) - min(heights), 1)
-                        self.assertLessEqual(
-                            abs(ui.secrets_list.width() - sum(widths[:2]) - 6), 1
-                        )
+                        self.assertLessEqual(abs(ui.secrets_list.width() - sum(widths[:2]) - 6), 1)
                         ui.close()
                     finally:
                         if code != "en":
@@ -82,11 +106,7 @@ class LayoutTest(unittest.TestCase):
         widget.ui = QtUtilsMixIn.load_ui("settings_tab.ui", widget)
         self.addCleanup(widget.close)
         widget.field_btn()
-        fields = (
-            widget.current_password,
-            widget.new_password,
-            widget.repeat_password,
-        )
+        fields = (widget.current_password, widget.new_password, widget.repeat_password)
         actions = (
             widget.action_current_password_show,
             widget.action_new_password_show,
@@ -102,9 +122,7 @@ class LayoutTest(unittest.TestCase):
                 action.trigger()
                 for other, field in enumerate(fields):
                     expected = (
-                        QLineEdit.EchoMode.Normal
-                        if other == index
-                        else QLineEdit.EchoMode.Password
+                        QLineEdit.EchoMode.Normal if other == index else QLineEdit.EchoMode.Password
                     )
                     self.assertEqual(field.echoMode(), expected)
                     self.assertEqual(field.text(), "test-pin")
@@ -123,14 +141,17 @@ class LayoutTest(unittest.TestCase):
         self.app.setStyleSheet(_STYLESHEET_DARK)
         window = QtUtilsMixIn.load_ui("mainwindow.ui")
         info = InfoBox(
-            window.information_frame, window.status_icon, window.status,
-            window.device_info, window.pin_icon,
+            window.information_frame,
+            window.status_icon,
+            window.status,
+            window.device_info,
+            window.pin_icon,
         )
         self.addCleanup(window.close)
         window.vertical_navigation.setFixedWidth(80)
         window.resize(1020, 660)
         window.show()
-        info.set_device("Nitrokey 3: 4B569")
+        info.set_device("Nitrokey 3: ABCDE")
         message = "Auf diesem Gerät ist keine FIDO2-PIN eingerichtet. " * 5
         info.set_error_status(message)
         self.app.processEvents()
@@ -166,7 +187,9 @@ class LayoutTest(unittest.TestCase):
         with patch("nitrokeyapp.worker.logger") as logger:
             exc = RuntimeError("Example exception")
             job.trigger_exception(exc)
-            common.info.error.emit.assert_called_once_with("Example exception")
+            common.info.error.emit.assert_called_once_with(
+                "The operation failed: Example exception"
+            )
             logger.error.assert_called_once_with("Job raised: Example exception", exc_info=exc)
 
 

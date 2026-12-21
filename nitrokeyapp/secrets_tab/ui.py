@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from PySide6.QtCore import QMetaObject, QObject, Signal, Slot
 from PySide6.QtWidgets import QInputDialog, QLineEdit, QMessageBox, QWidget
 
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 
 logger = logging.getLogger(__name__)
 
@@ -25,18 +25,15 @@ class PinUi(QObject):
         logger.info(f"Querying secrets PIN (remaining attempts: {attempts})")
 
         if attempts <= 2:
-            title = tr("Enter Passwords PIN — {attempts} attempt(s) remaining").format(
-                attempts=attempts
+            title = self.tr("Enter Passwords PIN (attempts left: %n)", None, attempts)
+            message = self.tr(
+                "Enter the Passwords PIN.\n\nWARNING: Attempts remaining before permanent lockout: %n",
+                None,
+                attempts,
             )
-            message = tr(
-                "Enter the Passwords PIN.\n\nWARNING: Only {attempts} attempt(s) remaining "
-                "before the device locks permanently."
-            ).format(attempts=attempts)
         else:
-            title = tr("Enter Passwords PIN")
-            message = tr("Enter the Passwords PIN ({attempts} attempts remaining):").format(
-                attempts=attempts
-            )
+            title = translate("PinUi", "Enter Passwords PIN")
+            message = self.tr("Enter the Passwords PIN (attempts left: %n):", None, attempts)
 
         pin, ok = QInputDialog.getText(self.app_widget, title, message, QLineEdit.EchoMode.Password)
         if ok and pin:
@@ -51,8 +48,8 @@ class PinUi(QObject):
         logger.info("Prompting user to set secrets PIN")
         pin, ok = QInputDialog.getText(
             self.app_widget,
-            tr("Set Passwords PIN"),
-            tr("Please enter the new PIN for Passwords:"),
+            translate("PinUi", "Set Passwords PIN"),
+            translate("PinUi", "Please enter the new PIN for Passwords:"),
             QLineEdit.EchoMode.Password,
         )
         if not (ok and pin):
@@ -62,8 +59,8 @@ class PinUi(QObject):
 
         confirm_pin, ok = QInputDialog.getText(
             self.app_widget,
-            tr("Confirm Passwords PIN"),
-            tr("Please confirm the new PIN for Passwords:"),
+            translate("PinUi", "Confirm Passwords PIN"),
+            translate("PinUi", "Please confirm the new PIN for Passwords:"),
             QLineEdit.EchoMode.Password,
         )
         if not (ok and confirm_pin):
@@ -75,8 +72,10 @@ class PinUi(QObject):
             logger.warning("PIN confirmation mismatch — not setting PIN")
             QMessageBox.warning(
                 self.app_widget,
-                tr("PIN Mismatch"),
-                tr("The PINs you entered do not match. The PIN has not been changed."),
+                translate("PinUi", "PIN Mismatch"),
+                translate(
+                    "PinUi", "The PINs you entered do not match. The PIN has not been changed."
+                ),
             )
             self.cancelled.emit()
             return

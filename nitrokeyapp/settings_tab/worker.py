@@ -11,7 +11,7 @@ from nitrokeyapp.common_ui import CommonUi
 from nitrokeyapp.device_data import DeviceData
 from nitrokeyapp.device_label import LABEL_CONFIG_KEY
 from nitrokeyapp.error_messages import localize_error
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 from nitrokeyapp.worker import Job, Worker
 
 logger = logging.getLogger(__name__)
@@ -55,7 +55,9 @@ class CheckPasswordsInfo(Job):
         pin_status: bool = False
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("SettingsOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             status = secrets.select()
@@ -95,9 +97,15 @@ class SaveFidoPinJob(Job):
                     client_pin.change_pin(self.old_pin, self.new_pin)
                 else:
                     client_pin.set_pin(self.new_pin)
-                    self.common_ui.info.info.emit(tr("FIDO2 PIN changed!"))
+                    self.common_ui.info.info.emit(
+                        translate("SettingsOperations", "FIDO2 PIN changed!")
+                    )
             except Exception as e:
-                self.trigger_error(tr("fido2 change_pin failed: {e}").format(e=localize_error(e)))
+                self.trigger_error(
+                    translate("SettingsOperations", "Failed to change the FIDO2 PIN: {e}").format(
+                        e=localize_error(e)
+                    )
+                )
         self.change_pw_fido.emit()
 
 
@@ -131,7 +139,9 @@ class SavePasswordsPinJob(Job):
         with self.touch_prompt():
             with self.data.open() as device:
                 if not isinstance(device, NK3):
-                    self.trigger_error(tr("This device does not support Passwords"))
+                    self.trigger_error(
+                        translate("SettingsOperations", "This device does not support Passwords")
+                    )
                 else:
                     secrets = SecretsApp(device)
                     try:
@@ -139,10 +149,14 @@ class SavePasswordsPinJob(Job):
                             secrets.change_pin_raw(self.old_pin, self.new_pin)
                         else:
                             secrets.set_pin_raw(self.new_pin)
-                        self.common_ui.info.info.emit(tr("Passwords PIN changed!"))
+                        self.common_ui.info.info.emit(
+                            translate("SettingsOperations", "Passwords PIN changed!")
+                        )
                     except SecretsAppException as e:
                         self.trigger_error(
-                            tr("PIN validation failed: {e}").format(e=localize_error(e))
+                            translate("SettingsOperations", "PIN validation failed: {e}").format(
+                                e=localize_error(e)
+                            )
                         )
 
         self.change_pw_passwords.emit()
@@ -168,14 +182,23 @@ class ResetFido(Job):
             try:
                 with self.touch_prompt():
                     ctap2.reset()
-                    self.common_ui.info.info.emit(tr("FIDO2 function reset successfully!"))
+                    self.common_ui.info.info.emit(
+                        translate("SettingsOperations", "FIDO2 function reset successfully!")
+                    )
             except Exception as e:
                 if isinstance(e, CtapError) and e.code == CtapError.ERR.NOT_ALLOWED:
                     self.common_ui.info.error.emit(
-                        tr("Device connected for more than 10 sec. Re-plugging for reset!")
+                        translate(
+                            "SettingsOperations",
+                            "Device connected for more than 10 sec. Re-plugging for reset!",
+                        )
                     )
                 else:
-                    self.trigger_error(tr("fido2 reset failed: {e}").format(e=localize_error(e)))
+                    self.trigger_error(
+                        translate("SettingsOperations", "Failed to reset FIDO2: {e}").format(
+                            e=localize_error(e)
+                        )
+                    )
         self.reset_fido.emit()
 
 
@@ -192,15 +215,23 @@ class ResetPasswords(Job):
     def run(self) -> None:
         with self.data.open() as device:
             if not isinstance(device, NK3):
-                self.trigger_error(tr("This device does not support Passwords"))
+                self.trigger_error(
+                    translate("SettingsOperations", "This device does not support Passwords")
+                )
                 return
             secrets = SecretsApp(device)
             try:
                 with self.touch_prompt():
                     secrets.reset()
-                    self.common_ui.info.info.emit(tr("PASSWORDS function reset successfully!"))
+                    self.common_ui.info.info.emit(
+                        translate("SettingsOperations", "PASSWORDS function reset successfully!")
+                    )
             except SecretsAppException as e:
-                self.trigger_error(tr("Passwords reset failed: {e}").format(e=localize_error(e)))
+                self.trigger_error(
+                    translate("SettingsOperations", "Passwords reset failed: {e}").format(
+                        e=localize_error(e)
+                    )
+                )
         self.reset_passwords.emit()
 
 
@@ -222,7 +253,11 @@ class SetDeviceLabel(Job):
                 # show what the device stored, not what was sent
                 label = device.admin.get_config(LABEL_CONFIG_KEY)
             except Exception as e:
-                self.trigger_error(tr("Failed to save the label: {e}").format(e=localize_error(e)))
+                self.trigger_error(
+                    translate("SettingsOperations", "Failed to save the label: {e}").format(
+                        e=localize_error(e)
+                    )
+                )
                 return
         self.label_set.emit(self.data, label)
 

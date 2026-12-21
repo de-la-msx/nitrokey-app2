@@ -54,7 +54,9 @@ class RestartTest(unittest.TestCase):
         with (
             patch.object(sys, "frozen", False, create=True),
             patch.object(sys, "executable", "/usr/bin/python3"),
-            patch.object(sys, "orig_argv", ["python3", "-m", "nitrokeyapp", "-platform", "wayland"]),
+            patch.object(
+                sys, "orig_argv", ["python3", "-m", "nitrokeyapp", "-platform", "wayland"]
+            ),
         ):
             self.assertEqual(
                 restart_arguments(),
@@ -69,7 +71,9 @@ class RestartTest(unittest.TestCase):
 
     def test_flatpak_relaunch_keeps_sandbox_and_consumes_override(self) -> None:
         with (
-            patch.dict(os.environ, {"FLATPAK_ID": "com.nitrokey.nitrokey-app2", LANGUAGE_ENV: "de"}),
+            patch.dict(
+                os.environ, {"FLATPAK_ID": "com.nitrokey.nitrokey-app2", LANGUAGE_ENV: "de"}
+            ),
             patch.object(sys, "platform", "linux"),
             patch.object(sys, "frozen", False, create=True),
             patch("nitrokeyapp.restart.os.execve") as execve,
@@ -146,6 +150,7 @@ class QtRestartTest(unittest.TestCase):
     def setUp(self) -> None:
         try:
             import PySide6  # noqa: F401
+
             from nitrokeyapp.gui import GUI
         except ModuleNotFoundError as exc:
             if exc.name == "PySide6":

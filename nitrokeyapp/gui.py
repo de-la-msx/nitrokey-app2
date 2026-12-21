@@ -23,7 +23,7 @@ from nitrokeyapp.i18n import (
     language_override_active,
     preferred_language,
     save_language,
-    tr,
+    translate,
 )
 from nitrokeyapp.information_box import InfoBox
 from nitrokeyapp.nk3_button import Nk3Button
@@ -48,16 +48,18 @@ SIGNAL_WAKEUP_INTERVAL_MS = 200
 
 
 def passkeys_admin_required_message() -> str:
-    return tr(
+    return translate(
+        "MainWindowActions",
         "Managing passkeys requires administrator privileges on Windows. "
-        "Please restart the Nitrokey App as administrator to list or delete passkeys."
+        "Please restart the Nitrokey App as administrator to list or delete passkeys.",
     )
 
 
 def update_in_progress_message() -> str:
-    return tr(
+    return translate(
+        "MainWindowActions",
         "A firmware update is in progress. Please wait until it has finished "
-        "before closing the application."
+        "before closing the application.",
     )
 
 
@@ -212,7 +214,7 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
         check_ccid_config(self)
 
     def setup_language_menu(self) -> None:
-        self.language_menu = self.menuBar().addMenu(tr("Language"))
+        self.language_menu = self.menuBar().addMenu(translate("MainWindowActions", "Language"))
         self.language_actions = QActionGroup(self.language_menu)
         self.language_actions.setExclusive(True)
         selected = preferred_language()
@@ -230,7 +232,9 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
     def change_language(self, code: str) -> None:
         if code != preferred_language() and not save_language(code):
             QtWidgets.QMessageBox.warning(
-                self, tr("Language"), tr("The language preference could not be saved.")
+                self,
+                translate("MainWindowActions", "Language"),
+                translate("MainWindowActions", "The language preference could not be saved."),
             )
             previous = preferred_language()
             for action in self.language_actions.actions():
@@ -241,21 +245,26 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
         # no restart, unless a temporary override is active.
         if code == self._startup_language and not language_override_active():
             return
-        message = tr("Restart the Nitrokey App to apply the selected language.")
+        message = translate(
+            "MainWindowActions",
+            "Restart the Nitrokey App to apply the selected language. Unsaved changes will be lost.",
+        )
         if language_override_active():
-            message += "\n\n" + tr(
+            message += "\n\n" + translate(
+                "MainWindowActions",
                 "A language override is active. Restart without NITROKEY_APP_LANGUAGE "
-                "to use the saved preference."
+                "to use the saved preference.",
             )
         dialog = QtWidgets.QMessageBox(
             QtWidgets.QMessageBox.Icon.Information,
-            tr("Language"),
+            translate("MainWindowActions", "Language"),
             message,
             QtWidgets.QMessageBox.StandardButton.Close,
             self,
         )
         restart_button = dialog.addButton(
-            "Restart App", QtWidgets.QMessageBox.ButtonRole.AcceptRole
+            translate("MainWindowActions", "Restart App"),
+            QtWidgets.QMessageBox.ButtonRole.AcceptRole,
         )
         dialog.setDefaultButton(restart_button)
         dialog.setEscapeButton(QtWidgets.QMessageBox.StandardButton.Close)
@@ -270,7 +279,9 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
             self.info_box.set_error_status(update_in_progress_message())
             return
         if self.busy_count != 0:
-            self.info_box.set_error_status(tr("Device busy or operation cancelled"))
+            self.info_box.set_error_status(
+                translate("MainWindowActions", "Device busy or operation cancelled")
+            )
             return
 
         view = RestartView()
@@ -601,7 +612,9 @@ class GUI(QtUtilsMixIn, QtWidgets.QMainWindow):
             return
 
         if self._pending_restart is not None and self.busy_count != 0:
-            self.info_box.set_error_status(tr("Device busy or operation cancelled"))
+            self.info_box.set_error_status(
+                translate("MainWindowActions", "Device busy or operation cancelled")
+            )
             event.ignore()
             return
 

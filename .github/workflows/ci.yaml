@@ -108,7 +108,7 @@ jobs:
         run: pip install "${{ env.POETRY_SPEC }}"
       - name: Create virtual environment
         run: poetry sync --without=deploy
-      - name: Verify checked-in translation catalogs
+      - name: Check Qt sources, placeholders and plural forms
         run: poetry run python ci-scripts/update-translations.py check
       - name: Compile translations
         run: poetry run python ci-scripts/update-translations.py release

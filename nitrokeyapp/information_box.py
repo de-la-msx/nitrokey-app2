@@ -3,7 +3,7 @@ from html import escape
 from PySide6 import QtCore, QtWidgets
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
-from nitrokeyapp.i18n import tr
+from nitrokeyapp.i18n import translate
 from nitrokeyapp.qt_utils_mix_in import QtUtilsMixIn
 from nitrokeyapp.utils import resolved_color_scheme
 
@@ -123,7 +123,9 @@ class InfoBox(QObject):
 
     @Slot()
     def set_touch_status(self) -> None:
-        self.set_status(tr("Press your Nitrokey to confirm..."), 15000, "touch.svg")
+        self.set_status(
+            translate("StatusBar", "Press your Nitrokey to confirm..."), 15000, "touch.svg"
+        )
 
     @Slot()
     def hide_touch(self) -> None:
@@ -150,8 +152,10 @@ class InfoBox(QObject):
     def set_pin_icon(self, pin_cached: bool = True) -> None:
         if pin_cached:
             self.pin_icon.setIcon(QtUtilsMixIn.get_qicon("dialpad.svg"))
-            self.pin_icon.setToolTip(tr("Passwords PIN is cached - click to clear"))
+            self.pin_icon.setToolTip(
+                translate("StatusBar", "Passwords PIN is cached - click to clear")
+            )
         else:
             self.pin_icon.setIcon(QtUtilsMixIn.get_qicon("dialpad_off.svg"))
-            self.pin_icon.setToolTip(tr("Passwords PIN locked"))
+            self.pin_icon.setToolTip(translate("StatusBar", "Passwords PIN locked"))
         self.pin_icon.show()
